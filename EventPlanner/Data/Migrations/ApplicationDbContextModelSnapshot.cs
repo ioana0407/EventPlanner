@@ -17,10 +17,28 @@ namespace EventPlanner.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.20")
+                .HasAnnotation("ProductVersion", "8.0.22")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("EventPlanner.Models.Category", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("ID");
+
+                    b.ToTable("Categories");
+                });
 
             modelBuilder.Entity("EventPlanner.Models.EventItem", b =>
                 {
@@ -29,6 +47,9 @@ namespace EventPlanner.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
+
+                    b.Property<int?>("CategoryID")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
@@ -52,6 +73,8 @@ namespace EventPlanner.Data.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("ID");
+
+                    b.HasIndex("CategoryID");
 
                     b.HasIndex("OrganizerID");
 
@@ -113,20 +136,17 @@ namespace EventPlanner.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
 
-                    b.Property<int>("EventItemID")
+                    b.Property<int>("EventItemId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ParticipantID")
+                    b.Property<int>("ParticipantId")
                         .HasColumnType("int");
-
-                    b.Property<DateTime>("RegisteredAt")
-                        .HasColumnType("datetime2");
 
                     b.HasKey("ID");
 
-                    b.HasIndex("ParticipantID");
+                    b.HasIndex("ParticipantId");
 
-                    b.HasIndex("EventItemID", "ParticipantID")
+                    b.HasIndex("EventItemId", "ParticipantId")
                         .IsUnique();
 
                     b.ToTable("Registrations");
@@ -277,12 +297,10 @@ namespace EventPlanner.Data.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
                     b.Property<string>("LoginProvider")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ProviderKey")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ProviderDisplayName")
                         .HasColumnType("nvarchar(max)");
@@ -319,12 +337,10 @@ namespace EventPlanner.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("LoginProvider")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Name")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Value")
                         .HasColumnType("nvarchar(max)");
@@ -336,11 +352,17 @@ namespace EventPlanner.Data.Migrations
 
             modelBuilder.Entity("EventPlanner.Models.EventItem", b =>
                 {
+                    b.HasOne("EventPlanner.Models.Category", "Category")
+                        .WithMany("EventItems")
+                        .HasForeignKey("CategoryID");
+
                     b.HasOne("EventPlanner.Models.Organizer", "Organizer")
                         .WithMany("Events")
                         .HasForeignKey("OrganizerID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Category");
 
                     b.Navigation("Organizer");
                 });
@@ -349,13 +371,13 @@ namespace EventPlanner.Data.Migrations
                 {
                     b.HasOne("EventPlanner.Models.EventItem", "EventItem")
                         .WithMany("Registrations")
-                        .HasForeignKey("EventItemID")
+                        .HasForeignKey("EventItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("EventPlanner.Models.Participant", "Participant")
                         .WithMany("Registrations")
-                        .HasForeignKey("ParticipantID")
+                        .HasForeignKey("ParticipantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -413,6 +435,11 @@ namespace EventPlanner.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("EventPlanner.Models.Category", b =>
+                {
+                    b.Navigation("EventItems");
                 });
 
             modelBuilder.Entity("EventPlanner.Models.EventItem", b =>
